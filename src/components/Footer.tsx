@@ -2,7 +2,12 @@ import { useSegment } from "@/sequencer";
 import styles from "./Footer.module.css";
 import { type HOME_PAGE_SEGMENTS, HOME_PAGE_SEQUENCE } from "@/animations";
 import classNames from "classnames";
-import { AUTHOR_NAME, LINKEDIN_URL, SOURCE_CODE_URL } from "@/consts";
+import {
+  AUTHOR_NAME,
+  LINKEDIN_URL,
+  REDDIT_POST_URL,
+  SOURCE_CODE_URL,
+} from "@/consts";
 import { useAnalytics } from "@/hooks/useAnalytics";
 
 export function Footer(props: { className?: string }) {
@@ -42,6 +47,14 @@ export function Footer(props: { className?: string }) {
         onClick={() => sendAnalyticsEvent("footer: Github link clicked")}
       >
         Source code
+      </a>
+      <a
+        className={styles.NoWrap}
+        href={REDDIT_POST_URL}
+        target="_blank"
+        onClick={() => sendAnalyticsEvent("footer: Reddit post link clicked")}
+      >
+        Reddit post
       </a>
       <div
         style={{
