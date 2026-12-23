@@ -15,6 +15,7 @@ import { ENV } from "@/env";
 // import { interpolationSketch } from "./_sandboxes/interpolation";
 // import { sketch as funcsSketch } from "./_sandboxes/funcs";
 // import { sketch as bodiesSketch } from "./_sandboxes/bodies";
+import { sketch as particlesSketch } from "./particles";
 
 const all: ISketch<any>[] = [
   spiralSketch,
@@ -25,6 +26,7 @@ const all: ISketch<any>[] = [
   circlesSketch,
   cubesSketch,
   curveSketch,
+  particlesSketch,
   // wormSketch,
   // zigzagsSketch,
   // lightsSketch,
@@ -33,8 +35,6 @@ const all: ISketch<any>[] = [
   // funcsSketch,
   // bodiesSketch,
 ];
-
-
 
 let sketchList = all
   .filter((x) => (ENV.isProd ? x.type === "released" : x.type !== "hidden"))

@@ -49,6 +49,7 @@ type Api<C extends IControls> = {
     propName: K,
   ) => TrackedValue<IParams<C>[K]>;
   getTime: TimeProvider;
+  isSketchRunning: () => boolean;
   getCanvasSize: () => {
     canvasWidth: number;
     canvasHeight: number;
@@ -114,6 +115,7 @@ export function createSketch<C extends IControls>(
           return api.getTrackedParam(k).getValue();
         },
         getTime: () => time,
+        isSketchRunning: () => !paused,
         createMemo: (params) => {
           const memo = new MemoizedValue(params);
           memos.push(memo);

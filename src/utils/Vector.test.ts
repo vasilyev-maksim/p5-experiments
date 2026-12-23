@@ -20,6 +20,15 @@ describe("Vector", () => {
     expect(new Vector(4, 3).mag()).toBe(5);
   });
 
+  test("setMag()", () => {
+    expect(new Vector(4, 3).setMag(10)).toEqual(new Vector(8, 6));
+  });
+
+  test("constrainMag()", () => {
+    expect(new Vector(8, 6).constrainMag(0, 5)).toEqual(new Vector(4, 3));
+    expect(new Vector(4, 3).constrainMag(10, 20)).toEqual(new Vector(8, 6));
+  });
+
   test("normalize()", () => {
     const a = new Vector(5, 0);
     expect(a.normalize()).toEqual(new Vector(1, 0));

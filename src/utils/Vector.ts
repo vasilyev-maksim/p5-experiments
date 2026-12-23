@@ -16,6 +16,22 @@ export class Vector {
     return Math.sqrt(this.x ** 2 + this.y ** 2);
   }
 
+  public setMag(value: number): Vector {
+    return this.normalize().mult(value);
+  }
+
+  public constrainMag(min: number, max: number): Vector {
+    const mag = this.mag();
+
+    if (mag < min) {
+      return this.setMag(min);
+    } else if (mag > max) {
+      return this.setMag(max);
+    }
+
+    return this;
+  }
+
   public normalize(): Vector {
     const mag = this.mag();
     return new Vector(this.x / mag, this.y / mag);
@@ -36,9 +52,6 @@ export class Vector {
   public rotate(angleInRadians: number): Vector {
     const cos = Math.cos(angleInRadians);
     const sin = Math.sin(angleInRadians);
-    return new Vector(
-      this.x * cos - this.y * sin,
-      this.x * sin + this.y * cos,
-    );
+    return new Vector(this.x * cos - this.y * sin, this.x * sin + this.y * cos);
   }
 }
