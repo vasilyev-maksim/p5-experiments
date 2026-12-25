@@ -54,4 +54,20 @@ export class Vector {
     const sin = Math.sin(angleInRadians);
     return new Vector(this.x * cos - this.y * sin, this.x * sin + this.y * cos);
   }
+
+  public randomize(
+    magnitudeDelta: number = 0,
+    rotationDelta: number = 0,
+    randomProvider: () => number = Math.random,
+  ): Vector {
+    return this?.setMag(
+      this.mag() + (randomProvider() * 2 - 1) * magnitudeDelta,
+    ).rotate((randomProvider() * 2 - 1) * rotationDelta);
+  }
+
+  public static random(randomProvider: () => number = Math.random): Vector {
+    return new Vector(randomProvider(), 0).rotate(
+      Math.PI * 2 * randomProvider(),
+    );
+  }
 }

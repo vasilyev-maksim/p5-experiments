@@ -60,4 +60,19 @@ describe("Vector", () => {
     expect(new Vector(4, 3).equals(new Vector(4, 3))).toBe(true);
     expect(new Vector(4, 3).equals(new Vector(3, 4))).toBe(false);
   });
+
+  test("randomize()", () => {
+    expect(new Vector(4, 3).randomize()).toEqual(new Vector(4, 3));
+
+    const result = new Vector(1, 0).randomize(3, Math.PI / 2, () => 1);
+    expect(result.x).toBeCloseTo(0);
+    expect(result.y).toBeCloseTo(4);
+  });
+
+  test("rotate()", () => {
+    const result = new Vector(3, 3).rotate(Math.PI / 4);
+    expect(result.mag()).toBeCloseTo(Math.sqrt(18));
+    expect(result.x).toBeCloseTo(0);
+    expect(result.y).toBeCloseTo(Math.sqrt(18));
+  });
 });

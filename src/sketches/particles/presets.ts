@@ -4,7 +4,7 @@ import type { Controls } from "./controls";
 export const presets: IPreset<Controls>[] = [
   {
     params: {
-      DIAMETER: 10,
+      DIAMETER: 5,
       TRACE: 100,
     },
     timeDelta: 1,

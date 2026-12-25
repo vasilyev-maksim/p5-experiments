@@ -1,78 +1,80 @@
 import { createSketch } from "@/core/createSketch";
 import type { Controls } from "./controls";
-import { Lifespan, MovementRestrictions, Particle } from "./Particle";
+import {
+  calculateNextPosition,
+  Lifespan,
+  MovementRestrictions,
+  Particle,
+  ParticleEmitter,
+} from "./Particle";
 import { Vector } from "@/utils/Vector";
 
 const GRAVITY = new Vector(0, 0.1);
-// const INERTIA = new Vector(0, 0);
 const DAMPING = 1;
 const MAX_VELOCITY = 40;
-const VELOCITY_DISPERSION = 2;
+const VELOCITY_DELTA = 2;
 const LIFESPAN = 100;
 const PARTICLE_LENGTH_MULTIPLIER = 2;
-const BODY_RADIUS = 100;
-const BODY_VELOCITY = 10;
+const DISC_RADIUS = 250;
 const PARTICLES_VELOCITY = 20;
-const PARTICELS_COUNT_LIMIT = 200;
+const SPARKLES_ANGLE_DELTA = 0.15;
+const PARTICLES_COUNT_LIMIT = 200;
 
 export const factory = createSketch<Controls>(
   ({ p, getParam, getTime, getCanvasSize, createMemo, isSketchRunning }) => {
-    let particles: Particle[] = [];
+    const emitter = new ParticleEmitter(PARTICLES_COUNT_LIMIT);
     let prevMousePosition: Vector | undefined;
-    const disc = new Particle();
 
     const { trackedCanvasHeight, trackedCanvasWidth } = getCanvasSize();
     const particleRestrictions = createMemo({
       fn: (h, w) =>
-        new MovementRestrictions([0, w], [0, h], DAMPING, MAX_VELOCITY),
-      deps: [trackedCanvasHeight, trackedCanvasWidth],
-    });
-    const bodyRestrictions = createMemo({
-      fn: (h, w) =>
-        new MovementRestrictions(
-          [BODY_RADIUS, w - BODY_RADIUS],
-          [BODY_RADIUS, h - BODY_RADIUS],
-          1,
-          BODY_VELOCITY,
-        ),
+        new MovementRestrictions({
+          xBoundaries: [0, w],
+          yBoundaries: [0, h],
+          damping: DAMPING,
+          maxVelocity: MAX_VELOCITY,
+        }),
       deps: [trackedCanvasHeight, trackedCanvasWidth],
     });
 
-    const spawnParticle = (position: Vector, velocity?: Vector) => {
-      if (particles.length > PARTICELS_COUNT_LIMIT) return;
-
-      if ((velocity?.mag() ?? 0) === 0) {
-        velocity = new Vector(
-          p.random(-VELOCITY_DISPERSION, VELOCITY_DISPERSION),
-          p.random(-VELOCITY_DISPERSION, VELOCITY_DISPERSION),
-        );
-      }
-
-      const particle = new Particle();
-      particle.position = position;
-      particle.velocity = velocity!;
-      particle.lifespan = new Lifespan(LIFESPAN, getTime());
-      particle.mass = getParam("DIAMETER");
-      // particle.mass = p.random(2, 10);
-
-      particles.push(particle);
+    const spawnParticle = ({
+      position,
+      velocity,
+      magnitudeDelta = 0,
+      rotationDelta = 0,
+    }: {
+      position: Vector;
+      velocity: Vector;
+      magnitudeDelta?: number;
+      rotationDelta?: number;
+    }) => {
+      emitter.emitParticle(
+        new Particle({
+          position,
+          velocity: velocity.randomize(magnitudeDelta, rotationDelta),
+          lifespan: new Lifespan({
+            duration: LIFESPAN,
+            bornAt: getTime(),
+          }),
+          mass: getParam("DIAMETER"),
+        }),
+      );
     };
 
-    const spawnMultipleParticles = (
-      count: number,
-      position: Vector,
-      direction: Vector,
-      randomness: number,
-    ) => {
-      const maxAngleDelta = (p.PI * randomness) / 2;
-      for (let i = 0; i < count; i++) {
-        spawnParticle(
-          position,
-          direction
-            ?.rotate(p.random(-maxAngleDelta, maxAngleDelta))
-            .setMag(p.random(PARTICLES_VELOCITY / 2, PARTICLES_VELOCITY)),
-        );
-      }
+    const spawnSparkles = ({
+      position,
+      direction,
+    }: {
+      position: Vector;
+      direction: Vector;
+    }) => {
+      const rotationDelta = (p.PI * SPARKLES_ANGLE_DELTA) / 2;
+      spawnParticle({
+        velocity: direction.setMag((PARTICLES_VELOCITY * 3) / 4),
+        position,
+        magnitudeDelta: PARTICLES_VELOCITY / 4,
+        rotationDelta,
+      });
     };
 
     const renderDisk = (D: number) => {
@@ -118,20 +120,35 @@ export const factory = createSketch<Controls>(
       p.pop();
     };
 
+    const renderParticle = (particle: Particle, time: number) => {
+      const age = particle.lifespan?.getAgeRatio(time);
+      const color = p.lerpColor(p.color("yellow"), p.color("red"), age);
+      color.setAlpha(255 * (1 - age));
+
+      p.stroke(color);
+      p.strokeWeight(particle.mass);
+      p.beginShape();
+      {
+        p.vertex(particle.position.x, particle.position.y);
+        const end = particle.position.add(
+          particle.velocity.mult(PARTICLE_LENGTH_MULTIPLIER),
+        );
+        p.vertex(end.x, end.y);
+      }
+      p.endShape();
+
+      if (isSketchRunning()) {
+        calculateNextPosition(
+          particle,
+          [GRAVITY],
+          particleRestrictions.getValue(),
+        );
+      }
+    };
+
     return {
       setup: () => {
         p.noStroke();
-
-        const r = bodyRestrictions.getValue();
-
-        disc.mass = BODY_RADIUS;
-        disc.position = new Vector(
-          p.random(...r.xRange),
-          p.random(...r.yRange),
-        );
-        disc.velocity = new Vector(p.random(0, 1), p.random(0, 1)).setMag(
-          BODY_VELOCITY,
-        );
       },
       draw: () => {
         const trace = getParam("TRACE");
@@ -142,120 +159,64 @@ export const factory = createSketch<Controls>(
         if (p.mouseIsPressed) {
           const currMousePosition = new Vector(p.mouseX, p.mouseY);
           prevMousePosition ??= currMousePosition;
-          const velocity = currMousePosition.sub(prevMousePosition).mult(0.5);
+          let velocity = currMousePosition.sub(prevMousePosition).mult(0.5);
           prevMousePosition = currMousePosition;
 
-          spawnParticle(currMousePosition, velocity);
+          if ((velocity?.mag() ?? 0) === 0) {
+            velocity = Vector.random().mult(VELOCITY_DELTA);
+          }
+
+          spawnParticle({ position: currMousePosition, velocity });
         } else {
           prevMousePosition = undefined;
         }
 
-        particles = particles.filter((x) => !x.lifespan?.isDead(time));
+        emitter.removeDeadParticles(time);
 
-        const D = 250;
-        const R = D / 2;
+        const R = DISC_RADIUS / 2;
         const { canvasHeight, canvasWidth } = getCanvasSize();
 
-        renderDisk(D);
+        renderDisk(DISC_RADIUS);
+
         if (isSketchRunning()) {
           if (p.mouseX <= R) {
             const a = p.acos(p.mouseX / R);
-            spawnMultipleParticles(
-              1,
-              new Vector(0, p.mouseY - R * p.sin(a)),
-              new Vector(p.sin(a), -p.cos(a)),
-              0.15,
-            );
+            spawnSparkles({
+              position: new Vector(0, p.mouseY - R * p.sin(a)),
+              direction: new Vector(p.sin(a), -p.cos(a)),
+            });
           }
 
           if (p.mouseX >= canvasWidth - R) {
             const a = p.acos((p.mouseX - canvasWidth) / R);
-            spawnMultipleParticles(
-              1,
-              new Vector(canvasWidth, p.mouseY + R * p.sin(a)),
-              new Vector(-p.sin(a), -p.cos(a)),
-              0.15,
-            );
+            spawnSparkles({
+              position: new Vector(canvasWidth, p.mouseY + R * p.sin(a)),
+              direction: new Vector(-p.sin(a), -p.cos(a)),
+            });
           }
 
           if (p.mouseY <= R) {
             const a = p.asin(p.mouseY / R);
-            spawnMultipleParticles(
-              1,
-              new Vector(p.mouseX + R * p.cos(a), 0),
-              new Vector(p.sin(a), -p.cos(a)),
-              0.15,
-            );
+            spawnSparkles({
+              position: new Vector(p.mouseX + R * p.cos(a), 0),
+              direction: new Vector(p.sin(a), -p.cos(a)),
+            });
           }
 
           if (p.mouseY >= canvasHeight - R) {
             const a = p.asin((p.mouseY - canvasHeight) / R);
-            spawnMultipleParticles(
-              1,
-              new Vector(p.mouseX - R * p.cos(a), canvasHeight),
-              new Vector(p.sin(a), p.cos(a)),
-              0.15,
-            );
+            spawnSparkles({
+              position: new Vector(p.mouseX - R * p.cos(a), canvasHeight),
+              direction: new Vector(p.sin(a), p.cos(a)),
+            });
           }
         }
 
-        // p.circle(D, D, 10);
-
         p.push();
         {
-          p.noFill();
-          p.stroke("purple");
-          p.strokeWeight(20);
-
-          // if (isSketchRunning()) {
-          //   disc.applyForce(
-          //     INERTIA,
-          //     bodyRestrictions.getValue(),
-          //     (bumpDirection, bounceDirection, prt) => {
-          //       const bumpPoint = prt.position.add(
-          //         bumpDirection.setMag(BODY_RADIUS),
-          //       );
-          //       spawnMultipleParticles(20, bumpPoint, bounceDirection, 0.5);
-          //     },
-          //   );
-          // }
-
-          // p.circle(disc.position.x, disc.position.y, disc.mass * 2);
-
-          particles.forEach((prt) => {
-            const age = prt.lifespan?.getAge(time);
-            const color = p.lerpColor(p.color("yellow"), p.color("red"), age);
-            color.setAlpha(255 * (1 - age));
-
-            p.stroke(color);
-            p.strokeWeight(prt.mass);
-            p.beginShape();
-            {
-              p.vertex(prt.position.x, prt.position.y);
-              const end = prt.position.add(
-                prt.velocity.mult(PARTICLE_LENGTH_MULTIPLIER),
-              );
-              p.vertex(end.x, end.y);
-            }
-            p.endShape();
-
-            if (isSketchRunning()) {
-              prt.applyForce(
-                GRAVITY,
-                particleRestrictions.getValue(),
-                // (bumpDirection, bounceDirection, prt) => {
-                //   if (prt.lifespan.getAge(time) < 0.5) return;
-                //   prt.lifespan.killed = true;
-                //   spawnMultipleParticles(2, prt.position, bounceDirection, 0.5);
-                // },
-              );
-            }
-          });
+          emitter.particles.forEach((prt) => renderParticle(prt, time));
         }
         p.pop();
-
-        p.fill("white");
-        // p.text(particles.length, 10, 20);
       },
     };
   },
