@@ -1,3 +1,4 @@
+import { noop } from "@/utils/misc";
 import { Vector } from "@/utils/Vector";
 
 export class Particle {
@@ -5,46 +6,62 @@ export class Particle {
   public velocity: Vector;
   public lifespan: Lifespan;
   public mass: number;
+  public restrictions?: MovementRestrictions;
 
   public constructor({
     position,
     velocity,
     lifespan,
     mass,
+    restrictions,
   }: {
     position?: Vector;
     velocity?: Vector;
     lifespan?: Lifespan;
     mass?: number;
+    restrictions?: MovementRestrictions;
   } = {}) {
     this.position = position ?? new Vector(0, 0);
     this.velocity = velocity ?? new Vector(0, 0);
     this.lifespan = lifespan ?? new Lifespan();
     this.mass = mass ?? 0;
+    this.restrictions = restrictions;
   }
 }
+
+type BoundaryCrossHandler = (args: {
+  boundaryCrossNormal: Vector;
+  boundaryCrossTangent: Vector;
+  xlCross: boolean;
+  xrCross: boolean;
+  ytCross: boolean;
+  ybCross: boolean;
+  xCross: boolean;
+  yCross: boolean;
+  particle: Particle;
+}) => void;
 
 export class MovementRestrictions {
   public xBoundaries: [number, number];
   public yBoundaries: [number, number];
-  public damping: number;
   public maxVelocity: number;
+  public onBoundaryCrossed: BoundaryCrossHandler;
 
   public constructor({
     xBoundaries,
     yBoundaries,
-    damping,
     maxVelocity,
+    onBoundaryCrossed,
   }: {
     xBoundaries?: [number, number];
     yBoundaries?: [number, number];
-    damping?: number;
     maxVelocity?: number;
+    onBoundaryCrossed?: BoundaryCrossHandler;
   } = {}) {
     this.xBoundaries = xBoundaries ?? [0, 0];
     this.yBoundaries = yBoundaries ?? [0, 0];
-    this.damping = damping ?? 0;
     this.maxVelocity = maxVelocity ?? 0;
+    this.onBoundaryCrossed = onBoundaryCrossed ?? noop;
   }
 }
 
@@ -73,72 +90,68 @@ export class Lifespan {
   public isDead(currentTime: number) {
     return this.killed || currentTime - this.bornAt > this.duration;
   }
+
+  public kill() {
+    this.killed = true;
+  }
 }
 
-export function calculateNextPosition(
-  particle: Particle,
-  forces: Vector[],
-  restrictions: MovementRestrictions,
-  onBoundaryCrossed?: (
-    boundaryCrossNormal: Vector,
-    boundaryCrossTangent: Vector,
-    particle: Particle,
-  ) => void,
-) {
+export function calculateNextPosition(particle: Particle, forces: Vector[]) {
   const resultingForce = forces.reduce(
     (acc, f) => acc.add(f),
     new Vector(0, 0),
   );
   const acceleration = resultingForce; // ignoring mass for now
 
-  const newVelocity = particle.velocity
-    .add(acceleration)
-    .constrainMag(0, restrictions.maxVelocity);
-  const newPosition = particle.position.add(newVelocity);
+  particle.velocity = particle.velocity.add(acceleration);
+  particle.position = particle.position.add(particle.velocity);
 
-  const xlCross = newPosition.x < restrictions.xBoundaries[0];
-  const xrCross = newPosition.x > restrictions.xBoundaries[1];
-  const ytCross = newPosition.y < restrictions.yBoundaries[0];
-  const ybCross = newPosition.y > restrictions.yBoundaries[1];
-  const xCross = xlCross || xrCross;
-  const yCross = ytCross || ybCross;
-
-  if (xCross) {
-    newPosition.x = Math.min(
-      Math.max(newPosition.x, restrictions.xBoundaries[0]),
-      restrictions.xBoundaries[1],
+  if (particle.restrictions) {
+    particle.velocity = particle.velocity.constrainMag(
+      0,
+      particle.restrictions.maxVelocity,
     );
-    newVelocity.x *= -restrictions.damping;
-  }
-  if (yCross) {
-    newPosition.y = Math.min(
-      Math.max(newPosition.y, restrictions.yBoundaries[0]),
-      restrictions.yBoundaries[1],
-    );
-    newVelocity.y *= -restrictions.damping;
-  }
 
-  particle.position = newPosition;
-  particle.velocity = newVelocity;
+    const xlCross = particle.position.x < particle.restrictions.xBoundaries[0];
+    const xrCross = particle.position.x > particle.restrictions.xBoundaries[1];
+    const ytCross = particle.position.y < particle.restrictions.yBoundaries[0];
+    const ybCross = particle.position.y > particle.restrictions.yBoundaries[1];
+    const xCross = xlCross || xrCross;
+    const yCross = ytCross || ybCross;
 
-  if (xCross || yCross) {
-    const boundaryCrossNormal = new Vector(
-      xlCross ? -1 : xrCross ? 1 : 0,
-      ytCross ? -1 : ybCross ? 1 : 0,
-    );
-    const boundaryCrossTangent = newVelocity.normalize();
+    if (xCross || yCross) {
+      const boundaryCrossNormal = new Vector(
+        xlCross ? -1 : xrCross ? 1 : 0,
+        ytCross ? -1 : ybCross ? 1 : 0,
+      );
+      const boundaryCrossTangent = particle.velocity.normalize();
 
-    onBoundaryCrossed?.(boundaryCrossNormal, boundaryCrossTangent, particle);
+      particle.restrictions.onBoundaryCrossed({
+        boundaryCrossNormal,
+        boundaryCrossTangent,
+        xlCross,
+        xrCross,
+        ytCross,
+        ybCross,
+        xCross,
+        yCross,
+        particle,
+      });
+    }
   }
 }
 
 export class ParticleEmitter {
   public particles: Particle[] = [];
 
-  public constructor(public particlesLimit: number) {}
+  public constructor(
+    public particlesLimit: number,
+    private timeProvider: () => number,
+  ) {}
 
-  public emitParticle(particle: Particle) {
+  public emitParticle(particle: Particle, frequency: number = 1) {
     if (this.particles.length > this.particlesLimit) return;
+    if (this.timeProvider() % frequency !== 0) return;
 
     this.particles.push(particle);
   }
