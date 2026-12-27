@@ -18,7 +18,7 @@ export function copyPresetCodeToClipboard(
   const name = prompt("Preset name (optional):")?.trim();
   const preset: IPreset = {
     params,
-    name: name ?? presetIndex.toString(),
+    name: name === "" ? presetIndex.toString() : name!,
     timeDelta,
   };
   const code = JSON.stringify(preset, null, 4) + ",";

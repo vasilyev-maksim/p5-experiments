@@ -3,12 +3,12 @@ import type { IControls } from "@/models";
 export type Controls = typeof controls;
 
 export const controls = {
-  DIAMETER: {
+  PARTICLE_SIZE: {
     type: "range",
     min: 0,
-    max: 100,
+    max: 10,
     step: 1,
-    label: "Diameter",
+    label: "Particle size",
   },
   TRACE: {
     type: "range",
@@ -20,7 +20,7 @@ export const controls = {
   CIRCLE_COUNT: {
     type: "range",
     min: 1,
-    max: 8,
+    max: 4,
     step: 1,
     label: "Circle count",
   },
@@ -51,5 +51,24 @@ export const controls = {
     max: 500,
     step: 1,
     label: "Particle lifetime",
+  },
+  PARTICLE_COUNT_LIMIT: {
+    type: "range",
+    min: 1,
+    max: 2000,
+    step: 1,
+    label: "Particle count limit",
+  },
+  ROTATION_SPEED: {
+    type: "range",
+    min: 1,
+    max: 100,
+    step: 1,
+    label: "Rotation speed",
+  },
+  ROTATION_DIRECTION: {
+    type: "choice",
+    options: ["Clockwise", "Counterclockwise", "Alternating"],
+    label: "Rotation direction",
   },
 } as const satisfies IControls;

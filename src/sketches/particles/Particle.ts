@@ -7,6 +7,7 @@ export class Particle {
   public lifespan: Lifespan;
   public mass: number;
   public restrictions?: MovementRestrictions;
+  public antiParticle: boolean;
 
   public constructor({
     position,
@@ -14,18 +15,21 @@ export class Particle {
     lifespan,
     mass,
     restrictions,
+    antiParticle,
   }: {
     position?: Vector;
     velocity?: Vector;
     lifespan?: Lifespan;
     mass?: number;
     restrictions?: MovementRestrictions;
+    antiParticle?: boolean;
   } = {}) {
     this.position = position ?? new Vector(0, 0);
     this.velocity = velocity ?? new Vector(0, 0);
     this.lifespan = lifespan ?? new Lifespan();
     this.mass = mass ?? 0;
     this.restrictions = restrictions;
+    this.antiParticle = antiParticle ?? false;
   }
 }
 
@@ -150,7 +154,7 @@ export class ParticleEmitter {
   ) {}
 
   public emitParticle(particle: Particle, frequency: number = 1) {
-    if (this.particles.length > this.particlesLimit) return;
+    if (this.particles.length >= this.particlesLimit) return;
     if (this.timeProvider() % frequency !== 0) return;
 
     this.particles.push(particle);
@@ -158,5 +162,9 @@ export class ParticleEmitter {
 
   public removeDeadParticles(time: number) {
     this.particles = this.particles.filter((x) => !x.lifespan?.isDead(time));
+  }
+
+  public removeAllParticles() {
+    this.particles = [];
   }
 }

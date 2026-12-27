@@ -1,5 +1,5 @@
 import { createSketch } from "@/core/createSketch";
-import type { Controls } from "./controls";
+import { controls, type Controls } from "./controls";
 import {
   calculateNextPosition,
   Lifespan,
@@ -10,52 +10,64 @@ import {
 import { Vector } from "@/utils/Vector";
 
 // const GRAVITY = new Vector(0, 0.1);
-const DAMPING = 0;
+// const DAMPING = 0;
 const MAX_VELOCITY = 40;
 // const VELOCITY_DELTA = 2;
 const PARTICLE_LENGTH_MULTIPLIER = 2;
-const PARTICLES_VELOCITY = 20;
-const SPARKLES_ANGLE_DELTA = 0.15;
-const PARTICLES_COUNT_LIMIT = 10000;
+// const PARTICLES_VELOCITY = 20;
+// const SPARKLES_ANGLE_DELTA = 0.15;
 
 export const factory = createSketch<Controls>(
-  ({ p, getParam, getTime, getCanvasSize, createMemo, isSketchRunning }) => {
-    const emitter = new ParticleEmitter(PARTICLES_COUNT_LIMIT, getTime);
+  ({
+    p,
+    getParam,
+    getTrackedParam,
+    getTime,
+    getCanvasSize,
+    createMemo,
+    isSketchRunning,
+    createAnimatedValue,
+  }) => {
+    const emitter = createMemo({
+      fn: (particleCountLimit) =>
+        new ParticleEmitter(particleCountLimit, getTime),
+      deps: [getTrackedParam("PARTICLE_COUNT_LIMIT")],
+    });
     // let prevMousePosition: Vector | undefined;
     const { trackedCanvasHeight, trackedCanvasWidth } = getCanvasSize();
 
-    const bounceRestrictions = createMemo({
-      fn: (h, w) =>
-        new MovementRestrictions({
-          xBoundaries: [0, w],
-          yBoundaries: [0, h],
-          maxVelocity: MAX_VELOCITY,
-          onBoundaryCrossed: ({ particle, xCross, yCross }) => {
-            if (xCross) {
-              particle.position.x = Math.min(
-                Math.max(
-                  particle.position.x,
-                  particle.restrictions!.xBoundaries[0],
-                ),
-                particle.restrictions!.xBoundaries[1],
-              );
-              particle.velocity.x *= -DAMPING;
-            }
+    // const bounceRestrictions = createMemo({
+    //   fn: (h, w) =>
+    //     new MovementRestrictions({
+    //       xBoundaries: [0, w],
+    //       yBoundaries: [0, h],
+    //       maxVelocity: MAX_VELOCITY,
+    //       onBoundaryCrossed: ({ particle, xCross, yCross }) => {
+    //         if (xCross) {
+    //           particle.position.x = Math.min(
+    //             Math.max(
+    //               particle.position.x,
+    //               particle.restrictions!.xBoundaries[0],
+    //             ),
+    //             particle.restrictions!.xBoundaries[1],
+    //           );
+    //           particle.velocity.x *= -DAMPING;
+    //         }
 
-            if (yCross) {
-              particle.position.y = Math.min(
-                Math.max(
-                  particle.position.y,
-                  particle.restrictions!.yBoundaries[0],
-                ),
-                particle.restrictions!.yBoundaries[1],
-              );
-              particle.velocity.y *= -DAMPING;
-            }
-          },
-        }),
-      deps: [trackedCanvasHeight, trackedCanvasWidth],
-    });
+    //         if (yCross) {
+    //           particle.position.y = Math.min(
+    //             Math.max(
+    //               particle.position.y,
+    //               particle.restrictions!.yBoundaries[0],
+    //             ),
+    //             particle.restrictions!.yBoundaries[1],
+    //           );
+    //           particle.velocity.y *= -DAMPING;
+    //         }
+    //       },
+    //     }),
+    //   deps: [trackedCanvasHeight, trackedCanvasWidth],
+    // });
 
     const noBounceRestrictions = createMemo({
       fn: (h, w) =>
@@ -70,6 +82,17 @@ export const factory = createSketch<Controls>(
       deps: [trackedCanvasHeight, trackedCanvasWidth],
     });
 
+    const animatedRadius = createAnimatedValue({
+      fn: (x) => x,
+      deps: [getTrackedParam("BASE_RADIUS")],
+      animationDuration: 25,
+    });
+    const animatedParticleVelocity = createAnimatedValue({
+      fn: (velocity) => velocity,
+      deps: [getTrackedParam("PARTICLE_VELOCITY")],
+      animationDuration: 25,
+    });
+
     const spawnParticle = ({
       position,
       velocity,
@@ -77,6 +100,7 @@ export const factory = createSketch<Controls>(
       rotationDelta = 0,
       frequency,
       restrictions,
+      antiParticle,
     }: {
       position: Vector;
       velocity: Vector;
@@ -84,37 +108,39 @@ export const factory = createSketch<Controls>(
       rotationDelta?: number;
       frequency?: number;
       restrictions?: MovementRestrictions;
+      antiParticle?: boolean;
     }) => {
       const particle = new Particle({
         position,
         velocity: velocity.randomize(magnitudeDelta, rotationDelta),
         lifespan: new Lifespan({
-            duration: getParam("PARTICLE_LIFETIME"),
+          duration: getParam("PARTICLE_LIFETIME"),
           bornAt: getTime(),
         }),
-        mass: getParam("DIAMETER"),
+        mass: getParam("PARTICLE_SIZE"),
         restrictions,
+        antiParticle,
       });
 
-      emitter.emitParticle(particle, frequency);
+      emitter.getValue().emitParticle(particle, frequency);
     };
 
-    const spawnSparkles = ({
-      position,
-      direction,
-    }: {
-      position: Vector;
-      direction: Vector;
-    }) => {
-      const rotationDelta = (p.PI * SPARKLES_ANGLE_DELTA) / 2;
-      spawnParticle({
-        velocity: direction.setMag((PARTICLES_VELOCITY * 3) / 4),
-        position,
-        magnitudeDelta: PARTICLES_VELOCITY / 4,
-        rotationDelta,
-        restrictions: bounceRestrictions.getValue(),
-      });
-    };
+    // const spawnSparkles = ({
+    //   position,
+    //   direction,
+    // }: {
+    //   position: Vector;
+    //   direction: Vector;
+    // }) => {
+    //   const rotationDelta = (p.PI * SPARKLES_ANGLE_DELTA) / 2;
+    //   spawnParticle({
+    //     velocity: direction.setMag((PARTICLES_VELOCITY * 3) / 4),
+    //     position,
+    //     magnitudeDelta: PARTICLES_VELOCITY / 4,
+    //     rotationDelta,
+    //     restrictions: bounceRestrictions.getValue(),
+    //   });
+    // };
 
     const spawnRotatingCircleOfParticles = ({
       radius,
@@ -122,18 +148,22 @@ export const factory = createSketch<Controls>(
       velocityMag,
       rotationDirection,
       sectorCount,
+      rotationSpeed,
+      antiParticle,
     }: {
       radius: number;
       frequency: number;
       velocityMag: number;
       rotationDirection: 1 | -1;
       sectorCount: number;
+      rotationSpeed: number;
+      antiParticle: boolean;
     }) => {
       const { canvasHeight, canvasWidth } = getCanvasSize();
       const basePosition = new Vector(canvasWidth / 2, canvasHeight / 2);
 
       for (let i = 0; i < sectorCount; i++) {
-        const angle = (i * p.TWO_PI) / sectorCount + getTime() / 25;
+        const angle = (i * p.TWO_PI) / sectorCount + getTime() / rotationSpeed;
         const vec = new Vector(p.cos(angle), p.sin(angle));
         const position = basePosition.add(vec.setMag(radius / 2));
         const velocity = vec
@@ -145,14 +175,17 @@ export const factory = createSketch<Controls>(
           velocity,
           frequency,
           restrictions: noBounceRestrictions.getValue(),
+          antiParticle,
         });
       }
     };
 
     const renderParticle = (particle: Particle, time: number) => {
       const age = particle.lifespan?.getAgeRatio(time);
-      const color = p.lerpColor(p.color("yellow"), p.color("red"), age);
-      color.setAlpha(255 * (1 - age));
+      const color = particle.antiParticle
+        ? p.color("black")
+        : p.lerpColor(p.color("yellow"), p.color("red"), age);
+      color.setAlpha(particle.antiParticle ? 255 : 255 * (1 - age));
 
       p.stroke(color);
       p.strokeWeight(particle.mass);
@@ -167,59 +200,69 @@ export const factory = createSketch<Controls>(
       p.endShape();
     };
 
-    const renderSaw = (diameter: number) => {
-      const radius = diameter / 2;
-      const count = 16;
-      const stepLength = (p.TWO_PI * radius) / 2 / count;
-      const angle = p.HALF_PI / 6;
+    // const renderSaw = (diameter: number) => {
+    //   const radius = diameter / 2;
+    //   const count = 16;
+    //   const stepLength = (p.TWO_PI * radius) / 2 / count;
+    //   const angle = p.HALF_PI / 6;
 
-      p.push();
-      {
-        p.stroke("white");
-        p.noFill();
-        p.strokeWeight(1);
-        p.translate(p.mouseX, p.mouseY);
-        p.rotate(getTime() / 25);
-        p.circle(0, 0, diameter / 8);
+    //   p.push();
+    //   {
+    //     p.stroke("white");
+    //     p.noFill();
+    //     p.strokeWeight(1);
+    //     p.translate(p.mouseX, p.mouseY);
+    //     p.rotate(getTime() / getParam("ROTATION_SPEED"));
+    //     p.circle(0, 0, diameter / 8);
 
-        for (let i = 0; i < count; i++) {
-          p.rotate((p.TWO_PI / count) * i);
+    //     for (let i = 0; i < count; i++) {
+    //       p.rotate((p.TWO_PI / count) * i);
 
-          p.push();
-          {
-            p.translate(0, -radius);
-            p.rotate(p.HALF_PI + angle);
-            p.line(0, 0, 0, -stepLength);
+    //       p.push();
+    //       {
+    //         p.translate(0, -radius);
+    //         p.rotate(p.HALF_PI + angle);
+    //         p.line(0, 0, 0, -stepLength);
 
-            p.translate(0, -stepLength);
-            p.rotate(p.QUARTER_PI * 1.1);
-            p.line(0, 0, 0, -stepLength * 0.7);
-            p.translate(0, -stepLength * 0.7);
+    //         p.translate(0, -stepLength);
+    //         p.rotate(p.QUARTER_PI * 1.1);
+    //         p.line(0, 0, 0, -stepLength * 0.7);
+    //         p.translate(0, -stepLength * 0.7);
 
-            const d = stepLength * 0.6;
-            const a = (-p.PI * 3.2) / 4;
-            p.arc(-d / 2, 0, -d, -d, a, 0);
+    //         const d = stepLength * 0.6;
+    //         const a = (-p.PI * 3.2) / 4;
+    //         p.arc(-d / 2, 0, -d, -d, a, 0);
 
-            p.translate((d / 2) * (p.cos(a) - 1), (p.sin(a) * d) / 2);
-            p.rotate(p.HALF_PI + a);
-            p.line(0, 0, -stepLength * 0.45, 0);
-          }
-          p.pop();
-        }
-      }
-      p.pop();
-    };
+    //         p.translate((d / 2) * (p.cos(a) - 1), (p.sin(a) * d) / 2);
+    //         p.rotate(p.HALF_PI + a);
+    //         p.line(0, 0, -stepLength * 0.45, 0);
+    //       }
+    //       p.pop();
+    //     }
+    //   }
+    //   p.pop();
+    // };
 
     return {
       setup: () => {
+        p.background(0, 0, 0);
         p.noStroke();
       },
+      onPresetChange: () => {
+        // emitter.getValue().removeAllParticles();
+      },
       draw: () => {
-        const trace = getParam("TRACE");
+        const trace = p.map(
+          getParam("TRACE"),
+          controls.TRACE.min,
+          controls.TRACE.max,
+          0,
+          255,
+        );
         const time = getTime();
         // const currMousePosition = new Vector(p.mouseX, p.mouseY);
 
-        p.background(0, 0, 0, (trace / 100) * 255);
+        p.background(0, 0, 0, trace);
 
         // if (p.mouseIsPressed) {
         //   prevMousePosition ??= currMousePosition;
@@ -235,12 +278,15 @@ export const factory = createSketch<Controls>(
         //   prevMousePosition = undefined;
         // }
 
-        emitter.removeDeadParticles(time);
+        const currentEmitter = emitter.getValue();
+        currentEmitter.removeDeadParticles(time);
 
-        const baseRadius = getParam("BASE_RADIUS");
+        const baseRadius = animatedRadius.getValue();
         const circleCount = getParam("CIRCLE_COUNT");
-        const velocityMag = getParam("PARTICLE_VELOCITY");
+        const velocityMag = animatedParticleVelocity.getValue();
         const frequency = getParam("FREQUENCY");
+        const rotationSpeed = getParam("ROTATION_SPEED");
+        const rotationDirection = getParam("ROTATION_DIRECTION");
         const sectorCount = 16;
         // const R = baseRadius / 2;
         // const { canvasHeight, canvasWidth } = getCanvasSize();
@@ -251,8 +297,17 @@ export const factory = createSketch<Controls>(
             radius: baseRadius * (i + 1),
             frequency,
             velocityMag,
-            rotationDirection: i % 2 === 0 ? -1 : 1,
+            rotationDirection:
+              rotationDirection === 0
+                ? 1
+                : rotationDirection === 1
+                  ? -1
+                  : i % 2 === 0
+                    ? -1
+                    : 1,
             sectorCount,
+            rotationSpeed,
+            antiParticle: i % 2 === 1,
           });
         }
 
@@ -300,7 +355,7 @@ export const factory = createSketch<Controls>(
 
         p.push();
         {
-          emitter.particles.forEach((particle) => {
+          currentEmitter.particles.forEach((particle) => {
             renderParticle(particle, time);
 
             if (isSketchRunning()) {
