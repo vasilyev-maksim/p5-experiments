@@ -10,19 +10,15 @@ export function JumpNFramesButton(props: {
   onLongPressRelease: () => void;
   className?: string;
 }) {
-  const { handlePress, handleRelease, handleKeyDown, handleKeyUp } =
-    useLongPress(HOLD_TIMEOUT, props.onLongPress, props.onLongPressRelease);
+  const longPressProps = useLongPress(
+    HOLD_TIMEOUT,
+    props.onClick,
+    props.onLongPress,
+    props.onLongPressRelease,
+  );
 
   return (
-    <button
-      className={props.className}
-      onClick={props.onClick}
-      onMouseDown={handlePress}
-      onMouseUp={handleRelease}
-      onKeyDown={handleKeyDown}
-      onKeyUp={handleKeyUp}
-      onBlur={handleRelease}
-    >
+    <button className={props.className} {...longPressProps}>
       <JumpNFramesIcon n={props.n} />
     </button>
   );
