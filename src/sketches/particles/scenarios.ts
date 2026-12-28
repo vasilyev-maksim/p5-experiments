@@ -10,16 +10,25 @@ export const scenarios: IScenario[] = [
   {
     name: "video",
     fn: function* () {
-      yield changePreset("2", { params: { PARTICLE_VELOCITY: 3 } });
+      yield changePreset("0", { params: { TRACE: 50 } });
       yield delay(1000);
-      for (const x of [20, 5, 7, 4, 25, 7, 28, 3, 15, 30, 1, 15, 2]) {
-        yield paramChange("PARTICLE_VELOCITY", x);
-        yield delay(500);
-        yield paramChange("ROTATION_SPEED", x);
-        yield delay(500);
-        yield paramChange("BASE_RADIUS", x * 20);
-        yield delay(500);
-      }
+      yield changePreset("1", { params: { TRACE: 50 } });
+      yield delay(1000);
+      yield paramChange("RADIUS", 300);
+      yield delay(1000);
+      yield paramChange("PARTICLE_VELOCITY", 20);
+
+      // for (const x of [
+      //   20,
+      //   // , 5, 7, 4, 25, 7, 28, 3, 15, 30, 1, 15, 2
+      // ]) {
+      //   yield paramChange("PARTICLE_VELOCITY", x);
+      //   yield delay(500);
+      //   yield paramChange("ROTATION_SPEED", x);
+      //   yield delay(500);
+      //   yield paramChange("RADIUS", x * 20);
+      //   yield delay(500);
+      // }
       // for (const x of [20, 5, 7, 4, 25, 7, 28, 3, 15, 30, 1, 15, 2]) {
       //   yield delay(500);
       // }

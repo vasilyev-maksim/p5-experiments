@@ -84,12 +84,17 @@ export const factory = createSketch<Controls>(
 
     const animatedRadius = createAnimatedValue({
       fn: (x) => x,
-      deps: [getTrackedParam("BASE_RADIUS")],
+      deps: [getTrackedParam("RADIUS")],
       animationDuration: 25,
     });
     const animatedParticleVelocity = createAnimatedValue({
       fn: (velocity) => velocity,
       deps: [getTrackedParam("PARTICLE_VELOCITY")],
+      animationDuration: 25,
+    });
+    const animatedParticleSize = createAnimatedValue({
+      fn: (size) => size,
+      deps: [getTrackedParam("PARTICLE_SIZE")],
       animationDuration: 25,
     });
 
@@ -117,7 +122,7 @@ export const factory = createSketch<Controls>(
           duration: getParam("PARTICLE_LIFETIME"),
           bornAt: getTime(),
         }),
-        mass: getParam("PARTICLE_SIZE"),
+        mass: animatedParticleSize.getValue(),
         restrictions,
         antiParticle,
       });

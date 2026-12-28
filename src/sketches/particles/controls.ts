@@ -24,7 +24,7 @@ export const controls = {
     step: 1,
     label: "Circle count",
   },
-  BASE_RADIUS: {
+  RADIUS: {
     type: "range",
     min: 50,
     max: 500,
