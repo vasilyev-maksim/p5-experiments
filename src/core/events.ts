@@ -17,6 +17,8 @@ export type ExportRequestEvent = {
 export type ApplyPresetEvent<Controls extends IControls> = {
   type: "applyPreset";
   preset: IPreset<Controls>;
+  updateUrl: boolean;
+  shouldInterruptScenario: boolean;
 };
 
 export type ParamChangeEvent<Controls extends IControls> = {
@@ -38,6 +40,7 @@ export type ModeChangeEvent = {
 export type TimeDeltaChangeEvent = {
   type: "timeDeltaChange";
   timeDelta: number;
+  explicit: boolean;
 };
 
 export type TimeTravelEvent = {
@@ -56,6 +59,11 @@ export type PlayPauseEvent = {
   paused: boolean;
 };
 
+export type PlayWithTimeDeltaEvent = {
+  type: "playWithTimeDelta";
+  timeDelta: number;
+};
+
 export type SketchEvent<Controls extends IControls = IControls> =
   | ExportRequestEvent
   | ApplyPresetEvent<Controls>
@@ -64,4 +72,5 @@ export type SketchEvent<Controls extends IControls = IControls> =
   | ModeChangeEvent
   | TimeDeltaChangeEvent
   | TimeTravelEvent
-  | PlayPauseEvent;
+  | PlayPauseEvent
+  | PlayWithTimeDeltaEvent;

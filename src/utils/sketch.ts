@@ -82,6 +82,8 @@ export function changePresetFactory<Controls extends IControls = any>(
       event: {
         type: "applyPreset",
         preset,
+        updateUrl: true,
+        shouldInterruptScenario: false,
       },
     };
   };

@@ -59,56 +59,48 @@ export function ActiveSketchProvider({
   );
 
   const changeTimeDelta = useCallback((newTimeDelta: number) => {
-    sendEvent({ type: "timeDeltaChange", timeDelta: newTimeDelta });
-    setTimeDelta(newTimeDelta);
+    sendEvent({
+      type: "timeDeltaChange",
+      timeDelta: newTimeDelta,
+      explicit: true,
+    });
   }, []);
 
   const changeParam = useCallback(
     (paramName: string, paramValue: number | boolean | [number, number]) => {
       sendEvent({ type: "paramChange", paramName, paramValue });
-      const newParams = { ...params, [paramName]: paramValue };
-      setParams(newParams);
-      setPresetDataToUrl({
-        type: "serialized",
-        params: newParams,
-        timeDelta,
-      });
     },
-    [timeDelta, params],
+    [],
   );
 
   const playPause = useCallback(() => {
     sendEvent({ type: "playPause", paused: !paused });
-    setPaused(!paused);
   }, [paused]);
 
   const jumpNFrames = useCallback((N: number) => {
     sendEvent({ type: "playPause", paused: true });
-    setPaused(true);
     sendEvent({ type: "timeTravel", timeShift: N });
   }, []);
 
   const playWithCustomDelta = useCallback((newTimeDelta: number) => {
-    sendEvent({ type: "timeDeltaChange", timeDelta: newTimeDelta });
+    sendEvent({
+      type: "timeDeltaChange",
+      timeDelta: newTimeDelta,
+      explicit: false,
+    });
     sendEvent({ type: "playPause", paused: false });
   }, []);
 
   const stopPlayingWithCustomDelta = useCallback(() => {
-    sendEvent({ type: "timeDeltaChange", timeDelta });
+    sendEvent({ type: "timeDeltaChange", timeDelta, explicit: false });
     sendEvent({ type: "playPause", paused: true });
   }, [timeDelta]);
 
   const randomizeParams = useCallback(() => {
     const randomParams = getRandomParams(activeSketch.controls);
     sendEvent({ type: "paramsChange", params: randomParams });
-    setParams(randomParams);
-    setPresetDataToUrl({
-      type: "serialized",
-      params: randomParams,
-      timeDelta,
-    });
     return randomParams;
-  }, [activeSketch.controls, timeDelta]);
+  }, [activeSketch.controls]);
 
   const exportToFile = useCallback(() => {
     const activePreset = getActivePreset();
@@ -162,21 +154,76 @@ export function ActiveSketchProvider({
   const spinUp = useCallback(() => {
     sendEvent({ type: "modeChange", mode: "animated" });
     sendEvent({ type: "playPause", paused: false });
-    setPaused(false);
   }, []);
 
   const applyPreset = useCallback(
     (preset: IPreset, { updateUrl }: { updateUrl: boolean }) => {
-      interruptScenario();
-      sendEvent({ type: "applyPreset", preset });
-      setParams(preset.params);
-      setTimeDelta(preset.timeDelta);
-      if (updateUrl) {
-        setPresetDataToUrl({ type: "pid", pid: preset.name });
-      }
+      sendEvent({
+        type: "applyPreset",
+        preset,
+        updateUrl,
+        shouldInterruptScenario: true,
+      });
     },
     [],
   );
+
+  useEffect(() => {
+    return eventBus.addListener("paramChange", ({ paramName, paramValue }) => {
+      const newParams = { ...params, [paramName]: paramValue };
+      setParams(newParams);
+      setPresetDataToUrl({
+        type: "serialized",
+        params: newParams,
+        timeDelta,
+      });
+    });
+  }, [timeDelta, eventBus, params]);
+
+  useEffect(() => {
+    return eventBus.addListener("paramsChange", ({ params: newParams }) => {
+      setParams(newParams);
+      setPresetDataToUrl({
+        type: "serialized",
+        params: newParams,
+        timeDelta,
+      });
+    });
+  }, [timeDelta, eventBus, params]);
+
+  useEffect(() => {
+    return eventBus.addListener(
+      "timeDeltaChange",
+      ({ timeDelta: newTimeDelta, explicit }) => {
+        if (explicit) {
+          setTimeDelta(newTimeDelta);
+        }
+      },
+    );
+  }, [eventBus]);
+
+  useEffect(() => {
+    return eventBus.addListener("playPause", ({ paused }) => {
+      setPaused(paused);
+    });
+  }, [eventBus]);
+
+  useEffect(() => {
+    return eventBus.addListener(
+      "applyPreset",
+      ({ preset, updateUrl, shouldInterruptScenario }) => {
+        if (shouldInterruptScenario) {
+          interruptScenario();
+        }
+        setParams(preset.params);
+        setTimeDelta(preset.timeDelta);
+
+        if (updateUrl) {
+          setPresetDataToUrl({ type: "pid", pid: preset.name });
+        }
+      },
+    );
+  }, [eventBus]);
 
   const ctxValue = useMemo(
     () => ({
