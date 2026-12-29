@@ -9,15 +9,13 @@ import type {
   ScenarioAction,
 } from "@/models";
 
-function serializeParams(params: IParams): string {
-  return Object.entries(params)
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map((key, value) => key + "__" + value)
-    .join("___");
-}
-
 export function areParamsEqual(a: IParams, b: IParams): boolean {
-  return serializeParams(a) === serializeParams(b);
+  const keys = Object.keys(a) as (keyof IParams)[];
+
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.hasOwn(b, key) && a[key] === b[key])
+  );
 }
 
 export function getRandomParamValue(c: IControl): ControlValueType<typeof c> {

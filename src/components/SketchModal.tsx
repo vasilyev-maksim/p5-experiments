@@ -12,7 +12,6 @@ import { MODAL_OPEN_SEQUENCE, type MODAL_OPEN_SEGMENTS } from "../animations";
 import { SyncSegment } from "../sequencer/SyncSegment";
 import type { SegmentBase } from "../sequencer/SegmentBase";
 import { PlaybackControls } from "./PlaybackControls";
-import { usePopStateSync } from "@/hooks/usePopStateSync";
 import { useActiveSketchContext } from "@/hooks/useActiveSketchContext";
 import { SketchModalSidebar } from "./SketchModalSidebar";
 import { CrossIcon } from "./Icons";
@@ -35,7 +34,6 @@ export const SketchModal = ({
     paused,
     eventBus,
     spinUp,
-    applyPreset,
     playPause,
   } = useActiveSketchContext();
   const activePreset = getActivePreset();
@@ -122,9 +120,6 @@ export const SketchModal = ({
 
   useSequenceListener(MODAL_OPEN_SEQUENCE, onAnimationProgress);
   useModalBehavior(true, onBackClick);
-  usePopStateSync(() => {
-    applyPreset(getActivePreset(), { updateUrl: false });
-  });
 
   const { sendAnalyticsEvent } = useAnalytics();
   const openInFullscreen = useCallback(() => {

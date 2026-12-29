@@ -33,7 +33,7 @@ export const factory = createSketch<Controls>(
         new ParticleEmitter(particleCountLimit, getTime),
       deps: [getTrackedParam("PARTICLE_COUNT_LIMIT")],
     });
-    // let prevMousePosition: Vector | undefined;
+    let prevMousePosition: Vector | undefined;
     const { trackedCanvasHeight, trackedCanvasWidth } = getCanvasSize();
 
     // const bounceRestrictions = createMemo({
@@ -95,6 +95,11 @@ export const factory = createSketch<Controls>(
     const animatedParticleSize = createAnimatedValue({
       fn: (size) => size,
       deps: [getTrackedParam("PARTICLE_SIZE")],
+      animationDuration: 25,
+    });
+    const animatedTrace = createAnimatedValue({
+      fn: (trace) => trace,
+      deps: [getTrackedParam("TRACE")],
       animationDuration: 25,
     });
 
@@ -258,30 +263,30 @@ export const factory = createSketch<Controls>(
       },
       draw: () => {
         const trace = p.map(
-          getParam("TRACE"),
+          animatedTrace.getValue(),
           controls.TRACE.min,
           controls.TRACE.max,
           0,
           255,
         );
         const time = getTime();
-        // const currMousePosition = new Vector(p.mouseX, p.mouseY);
+        const currMousePosition = new Vector(p.mouseX, p.mouseY);
 
         p.background(0, 0, 0, trace);
 
-        // if (p.mouseIsPressed) {
-        //   prevMousePosition ??= currMousePosition;
-        //   let velocity = currMousePosition.sub(prevMousePosition).mult(0.5);
-        //   prevMousePosition = currMousePosition;
+        if (p.mouseIsPressed) {
+          prevMousePosition ??= currMousePosition;
+          let velocity = currMousePosition.sub(prevMousePosition).mult(0.5);
+          prevMousePosition = currMousePosition;
 
-        //   if ((velocity?.mag() ?? 0) === 0) {
-        //     velocity = Vector.random().mult(VELOCITY_DELTA);
-        //   }
+          if ((velocity?.mag() ?? 0) === 0) {
+            velocity = Vector.random().mult(2);
+          }
 
-        //   spawnParticle({ position: currMousePosition, velocity });
-        // } else {
-        //   prevMousePosition = undefined;
-        // }
+          spawnParticle({ position: currMousePosition, velocity });
+        } else {
+          prevMousePosition = undefined;
+        }
 
         const currentEmitter = emitter.getValue();
         currentEmitter.removeDeadParticles(time);
@@ -367,6 +372,9 @@ export const factory = createSketch<Controls>(
               calculateNextPosition(particle, []);
             }
           });
+          p.fill("white");
+          p.noStroke();
+          p.text(emitter.getValue().particles.length, 10, 10);
         }
         p.pop();
       },

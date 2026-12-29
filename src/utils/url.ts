@@ -1,6 +1,6 @@
 import type { IParams, IPreset, ISketch } from "@/models";
 import { assert } from "./misc";
-import { getDefaultPreset } from "./sketch";
+import { areParamsEqual, getDefaultPreset } from "./sketch";
 import { ENV } from "@/env";
 
 const PARAM_PREFIX = "p_";
@@ -106,15 +106,37 @@ export function getPresetDataFromQs(
 
 export function setPresetDataToUrl(presetData: IPresetUrlData) {
   const qs = new URLSearchParams(location.search);
-  setPresetDataToQs(presetData, qs);
-  // Note: browsers throttle `history.pushState` on continuous updates (programmatically triggered),
-  // silently reverting to `replaceState`, so nav back button doesn't work as expected
-  history.pushState({}, "", `${ENV.baseUrl}?${qs.toString()}`);
+  const prevPresetData = getPresetDataFromQs(qs);
+
+  if (
+    prevPresetData &&
+    arePresetDataEqual(prevPresetData, presetData) === false
+  ) {
+    setPresetDataToQs(presetData, qs);
+    // Note: browsers throttle `history.pushState` on continuous updates (programmatically triggered),
+    // silently reverting to `replaceState`, so nav back button doesn't work as expected
+    history.pushState({}, "", `${ENV.baseUrl}?${qs.toString()}`);
+  }
 }
 
 export function getPresetDataFromUrl() {
   const qs = new URLSearchParams(location.search);
   return getPresetDataFromQs(qs);
+}
+
+export function arePresetDataEqual(
+  a: IPresetUrlData,
+  b: IPresetUrlData,
+): boolean {
+  if (a.type !== b.type) return false;
+
+  if (a.type === "pid" && b.type === "pid") {
+    return a.pid === b.pid;
+  } else if (a.type === "serialized" && b.type === "serialized") {
+    return a.timeDelta === b.timeDelta && areParamsEqual(a.params, b.params);
+  }
+
+  return false;
 }
 
 export function getActivePresetFromUrl(sketch: ISketch): IPreset {

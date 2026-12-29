@@ -4,11 +4,12 @@ import type { SketchEvent } from "@/core/events";
 import { ActiveSketchContext } from "./ActiveSketchContext";
 import { getActivePresetFromUrl, setPresetDataToUrl } from "@utils/url";
 import { getRandomParams } from "@utils/sketch";
-import type { IPreset, IScenario, ISketch } from "@/models";
+import type { IControls, IParams, IPreset, IScenario, ISketch } from "@/models";
 import { checkExhaustiveness, delay } from "@/utils/misc";
 import { MODAL_OPEN_SEQUENCE } from "@/animations";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { useSequence } from "@/sequencer";
+import { usePopStateSync } from "@/hooks/usePopStateSync";
 
 // const EXPORT_WIDTH = 2556, EXPORT_HEIGHT = 1179; // IPhone 15 res
 const EXPORT_WIDTH = 3840,
@@ -145,6 +146,7 @@ export function ActiveSketchProvider({
   }, []);
 
   const interruptScenario = () => {
+    console.log("interrupted");
     scenarioRunIndex.current += 1;
   };
 
@@ -170,15 +172,18 @@ export function ActiveSketchProvider({
 
   useEffect(() => {
     return eventBus.addListener("paramChange", ({ paramName, paramValue }) => {
-      const newParams = { ...params, [paramName]: paramValue };
-      setParams(newParams);
-      setPresetDataToUrl({
-        type: "serialized",
-        params: newParams,
-        timeDelta,
+      let newParams: IParams<IControls>;
+      setParams((x) => {
+        newParams = { ...x, [paramName]: paramValue };
+        setPresetDataToUrl({
+          type: "serialized",
+          params: newParams,
+          timeDelta,
+        });
+        return newParams;
       });
     });
-  }, [timeDelta, eventBus, params]);
+  }, [timeDelta, eventBus]);
 
   useEffect(() => {
     return eventBus.addListener("paramsChange", ({ params: newParams }) => {
@@ -224,6 +229,10 @@ export function ActiveSketchProvider({
       },
     );
   }, [eventBus]);
+
+  usePopStateSync(() => {
+    applyPreset(getActivePreset(), { updateUrl: false });
+  });
 
   const ctxValue = useMemo(
     () => ({

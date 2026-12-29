@@ -37,6 +37,38 @@ export const presets: IPreset<Controls>[] = [
   {
     params: {
       CIRCLE_COUNT: 1,
+      FREQUENCY: 2,
+      PARTICLE_COUNT_LIMIT: 2000,
+      PARTICLE_LIFETIME: 80,
+      PARTICLE_SIZE: 4,
+      PARTICLE_VELOCITY: 6,
+      RADIUS: 150,
+      ROTATION_DIRECTION: 0,
+      ROTATION_SPEED: 1,
+      TRACE: 6,
+    },
+    name: "2",
+    timeDelta: 1,
+  },
+  {
+    params: {
+      CIRCLE_COUNT: 1,
+      FREQUENCY: 1,
+      PARTICLE_COUNT_LIMIT: 627,
+      PARTICLE_LIFETIME: 43,
+      PARTICLE_SIZE: 2,
+      PARTICLE_VELOCITY: 8,
+      RADIUS: 200,
+      ROTATION_DIRECTION: 0,
+      ROTATION_SPEED: 32,
+      TRACE: 26,
+    },
+    name: "3",
+    timeDelta: 1,
+  },
+  {
+    params: {
+      CIRCLE_COUNT: 1,
       FREQUENCY: 1,
       PARTICLE_COUNT_LIMIT: 2000,
       PARTICLE_LIFETIME: 100,
